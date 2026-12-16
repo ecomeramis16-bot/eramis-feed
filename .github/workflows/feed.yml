@@ -1,0 +1,45 @@
+name: Feed ChatGPT eRamis
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # zilnic, ~05:17 ora României
+  workflow_dispatch:         # buton "Run workflow" pentru rulare manuală
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Genereaza feed-ul din eramis.ro/products.json
+        run: python3 build_feed.py public/eramis-openai-feed.tsv
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+      # GitHub opreste cron-ul in repo-urile publice fara activitate 60 de zile.
+      # Un commit mic la fiecare rulare tine repo-ul activ.
+      - name: Keepalive
+        run: |
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > last-run.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add last-run.txt
+          git commit -m "feed: $(date -u +%F)" || true
+          git push || true
