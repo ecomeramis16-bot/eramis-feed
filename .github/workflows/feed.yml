@@ -31,7 +31,7 @@ jobs:
         with:
           path: public
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
       # GitHub opreste cron-ul in repo-urile publice fara activitate 60 de zile.
       # Un commit mic la fiecare rulare tine repo-ul activ.
